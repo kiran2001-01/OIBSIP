@@ -1,10 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CartContext from './cart-context';
+import { useAuth } from './useAuth';
 import { isValidCartItem } from '../utils/cartItems';
 
-const loadCart = () => {
+const guestCartKey = 'pizza_cart_guest';
+
+const getCartKey = (user) => {
+  if (!user) return guestCartKey;
+
+  const userId = user._id || user.id || user.email;
+  return `pizza_cart_user_${encodeURIComponent(userId)}`;
+};
+
+const loadCart = (storageKey) => {
   try {
-    const savedCart = localStorage.getItem('pizza_cart');
+    const savedCart = localStorage.getItem(storageKey);
     const parsedCart = savedCart ? JSON.parse(savedCart) : [];
     if (!Array.isArray(parsedCart)) {
       console.error('Saved cart data is invalid and was ignored.');
@@ -23,11 +33,42 @@ const loadCart = () => {
 };
 
 export const CartProvider = ({ children }) => {
-  const [items, setItems] = useState(loadCart);
+  const { user, loading: authLoading } = useAuth();
+  const storageKey = getCartKey(user);
+  const previousStorageKey = useRef(null);
+  const [activeStorageKey, setActiveStorageKey] = useState(null);
+  const [items, setItems] = useState([]);
 
   useEffect(() => {
-    localStorage.setItem('pizza_cart', JSON.stringify(items));
-  }, [items]);
+    if (authLoading) return;
+
+    localStorage.removeItem('pizza_cart');
+
+    const nextItems = loadCart(storageKey);
+    const previousKey = previousStorageKey.current;
+    if (previousKey && previousKey !== storageKey && previousKey !== guestCartKey) {
+      localStorage.removeItem(previousKey);
+    }
+
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setItems(nextItems);
+      setActiveStorageKey(storageKey);
+    });
+
+    previousStorageKey.current = storageKey;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, storageKey]);
+
+  useEffect(() => {
+    if (activeStorageKey) {
+      localStorage.setItem(activeStorageKey, JSON.stringify(items));
+    }
+  }, [activeStorageKey, items]);
 
   const addItem = (item) => {
     setItems((currentItems) => {
@@ -110,12 +151,15 @@ export const CartProvider = ({ children }) => {
     setItems((currentItems) => currentItems.filter((item) => item.key !== key));
   };
 
-  const clearCart = () => setItems([]);
+  const clearCart = useCallback(() => {
+    setItems([]);
+    if (activeStorageKey) localStorage.removeItem(activeStorageKey);
+  }, [activeStorageKey]);
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
 
   const value = useMemo(
     () => ({ items, itemCount, addItem, updateItem, updateQuantity, removeItem, clearCart }),
-    [items, itemCount]
+    [items, itemCount, clearCart]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

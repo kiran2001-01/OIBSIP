@@ -219,6 +219,7 @@ const AdminDashboardPage = () => {
       setPizzas((current) => current.map((entry) =>
         entry._id === pizza._id ? response.data.data.pizza : entry
       ));
+      setRecipe([]);
       toast.success('Pizza ingredient recipe saved.');
     } catch (requestError) {
       toast.error(requestError.response?.data?.message || 'Could not save pizza recipe.');

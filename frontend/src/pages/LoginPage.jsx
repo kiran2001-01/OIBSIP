@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/useAuth';
@@ -13,6 +13,14 @@ const LoginPage = () => {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    const registrationMessage = sessionStorage.getItem('registration_success_message');
+    if (!registrationMessage) return;
+
+    sessionStorage.removeItem('registration_success_message');
+    toast.success(registrationMessage);
+  }, []);
 
   const handleRoleChange = (newRole) => {
     setRole(newRole);

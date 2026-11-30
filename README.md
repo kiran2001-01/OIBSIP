@@ -142,14 +142,14 @@ The current backend writes uploaded images to `backend/uploads/pizzas`. This wor
 1. Create a Netlify site from the same GitHub repository.
 2. Use `frontend` as the base directory. The included Netlify configuration builds with `npm run build` and publishes `dist`.
 3. Add `VITE_API_URL=https://<backend-host>/api` as a Netlify environment variable, then deploy.
-4. Copy the final Netlify URL into the backend's `FRONTEND_URL` variable and redeploy the backend. It must be the exact origin without a trailing slash.
+4. Copy the final Netlify URL into the backend's `FRONTEND_URL` variable and redeploy the backend. It must be the exact origin without a trailing slash. During local development, verification links automatically use the requesting local Vite origin.
 
 ### Finish production setup
 
 1. Run `npm --prefix backend run seed:menu`, `npm --prefix backend run seed:builder`, and `npm --prefix backend run seed:admin` against the production database from a trusted local terminal.
 2. Change the seeded administrator password immediately.
 3. Set the Razorpay webhook URL to `https://<backend-host>/api/payments/webhook` and configure the matching `RAZORPAY_WEBHOOK_SECRET`.
-4. Test registration, email verification, login/logout, menu images, admin upload, checkout, webhook delivery, order tracking, and a direct refresh of routes such as `/menu` and `/admin`.
+4. Verify the Hostinger domain in Resend, set `RESEND_FROM` to a verified address such as `no-reply@vinnetha.shop`, and test registration, email verification, login/logout, menu images, admin upload, checkout, webhook delivery, order tracking, and a direct refresh of routes such as `/menu` and `/admin`.
 
 All routes are prefixed with `/api`. Routes marked **signed-in** require the authentication cookie; **admin** routes also require an admin account.
 

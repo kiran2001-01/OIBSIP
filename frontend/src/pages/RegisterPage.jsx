@@ -1,10 +1,17 @@
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/useAuth';
 
+const getRequestErrorMessage = (error, fallbackMessage) => {
+  const responseData = error.response?.data;
+  return responseData?.message || responseData?.error?.message || fallbackMessage;
+};
+
 const RegisterPage = () => {
   const { register, requestRegistrationVerification } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const initialEmail = searchParams.get('email') || '';
   const savedEmail = localStorage.getItem('registration_verified_email');
@@ -21,6 +28,13 @@ const RegisterPage = () => {
   const [verifyingEmail, setVerifyingEmail] = useState(false);
   const [emailVerified, setEmailVerified] = useState(initiallyVerified);
   const [verificationToken, setVerificationToken] = useState(initiallyVerified ? savedToken : '');
+
+  useEffect(() => {
+    if (!location.state?.registrationVerified) return;
+
+    toast.success('Email verified. Complete the form to create your account.');
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location, navigate]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -51,7 +65,7 @@ const RegisterPage = () => {
         window.open(response.data.verificationUrl, '_blank', 'noopener,noreferrer');
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Could not send the verification link.');
+      toast.error(getRequestErrorMessage(error, 'Could not send the verification link.'));
     } finally {
       setVerifyingEmail(false);
     }
@@ -71,10 +85,22 @@ const RegisterPage = () => {
       localStorage.removeItem('registration_verified_email');
       localStorage.removeItem('registration_verification_token');
       toast.success(response.message || 'Registration successful. You can now log in.');
+      setFormData({
+        name: '',
+        email: '',
+        phone: '',
+        password: '',
+        confirmPassword: ''
+      });
       setEmailVerified(false);
       setVerificationToken('');
+      sessionStorage.setItem(
+        'registration_success_message',
+        response.message || 'Registration successful. You can now log in.'
+      );
+      window.location.replace('/login');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Registration failed');
+      toast.error(getRequestErrorMessage(error, 'Registration failed'));
     } finally {
       setLoading(false);
     }

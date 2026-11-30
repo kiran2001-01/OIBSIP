@@ -1,5 +1,8 @@
 const nodemailer = require("nodemailer");
 
+const isProduction = () => process.env.NODE_ENV === "production";
+const isValidSenderAddress = (value) => Boolean(value && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
+
 const sendEmail = async ({ to, subject, html }) => {
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
   const resendFrom = process.env.RESEND_FROM?.trim() || process.env.EMAIL_FROM?.trim();
@@ -10,6 +13,15 @@ const sendEmail = async ({ to, subject, html }) => {
   if (resendApiKey) {
     if (!resendFrom) {
       throw new Error("RESEND_FROM must be configured when RESEND_API_KEY is set");
+    }
+
+    if (!isValidSenderAddress(resendFrom)) {
+      if (!isProduction()) {
+        console.warn("RESEND_FROM is not a valid email address. Using the local verification-link fallback.");
+        return { skipped: true };
+      }
+
+      throw new Error("RESEND_FROM must be a valid sender email address");
     }
 
     const response = await fetch("https://api.resend.com/emails", {

@@ -12,12 +12,13 @@ const {
 } = require("../utils/authCookie");
 const { sendEmail } = require("../services/emailService");
 const sendControllerError = require("../utils/controllerError");
+const { getFrontendUrl } = require("../utils/frontendUrl");
 const {
   PASSWORD_POLICY_MESSAGE,
   isStrongPassword
 } = require("../utils/passwordPolicy");
 
-const isLocalEmailFallbackEnabled = () => process.env.NODE_ENV === "development";
+const isLocalEmailFallbackEnabled = () => process.env.NODE_ENV !== "production";
 const isEmailConfigured = () => Boolean(
   (process.env.RESEND_API_KEY?.trim()
     && (process.env.RESEND_FROM?.trim() || process.env.EMAIL_FROM?.trim()))
@@ -35,7 +36,7 @@ const hashOtp = (otp) => {
   return crypto.createHmac("sha256", process.env.JWT_SECRET).update(otp).digest("hex");
 };
 
-const sendVerificationEmail = async (user) => {
+const sendVerificationEmail = async (user, req) => {
   const verificationToken = crypto.randomBytes(32).toString("hex");
   const hashedToken = hashToken(verificationToken);
   const expiresAt = Date.now() + 60 * 60 * 1000;
@@ -44,7 +45,7 @@ const sendVerificationEmail = async (user) => {
   user.emailVerificationExpires = expiresAt;
   await user.save();
 
-  const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+  const frontendUrl = getFrontendUrl(req);
   const verifyLink = `${frontendUrl}/verify-email?token=${verificationToken}`;
 
   const emailResult = await sendEmail({
@@ -73,8 +74,8 @@ const sendVerificationEmail = async (user) => {
   return emailResult.skipped ? verifyLink : null;
 };
 
-const sendRegistrationVerificationEmail = async (email, token) => {
-  const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+const sendRegistrationVerificationEmail = async (email, token, req) => {
+  const frontendUrl = getFrontendUrl(req);
   const verifyLink = `${frontendUrl}/verify-email?mode=registration&email=${encodeURIComponent(email)}&token=${token}`;
 
   const emailResult = await sendEmail({
@@ -136,7 +137,7 @@ const requestRegistrationVerification = async (req, res) => {
     });
 
     try {
-      const verificationUrl = await sendRegistrationVerificationEmail(email, token);
+      const verificationUrl = await sendRegistrationVerificationEmail(email, token, req);
       return res.status(202).json({
         success: true,
         message: verificationUrl
@@ -198,7 +199,7 @@ const registerUser = async (req, res) => {
     const userExists = await User.findOne({ email: email.toLowerCase() });
     if (userExists) {
       if (!userExists.emailVerified) {
-        const verificationUrl = await sendVerificationEmail(userExists);
+        const verificationUrl = await sendVerificationEmail(userExists, req);
 
         return res.status(202).json({
           success: true,
@@ -432,7 +433,7 @@ const resendVerification = async (req, res) => {
       });
     }
 
-    const verificationUrl = await sendVerificationEmail(user);
+    const verificationUrl = await sendVerificationEmail(user, req);
 
     return res.status(200).json({
       success: true,

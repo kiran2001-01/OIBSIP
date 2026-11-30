@@ -29,7 +29,12 @@ module.exports = {
   emailActionRateLimiter: createRateLimiter(
     60 * 60 * 1000,
     5,
-    "Too many email requests. Please try again later."
+    "Too many email requests. Please try again later.",
+    {
+      // Local development often requires repeated verification attempts while testing.
+      // Keep the protection enabled for deployed production environments.
+      skip: () => process.env.NODE_ENV !== "production"
+    }
   ),
   resetOtpRateLimiter: createRateLimiter(
     15 * 60 * 1000,

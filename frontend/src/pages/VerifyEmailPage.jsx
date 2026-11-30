@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../context/useAuth';
 
 const VerifyEmailPage = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { verifyEmail } = useAuth();
   const token = searchParams.get('token');
   const isRegistrationVerification = searchParams.get('mode') === 'registration';
@@ -31,6 +32,11 @@ const VerifyEmailPage = () => {
         if (response.data?.registrationVerified) {
           localStorage.setItem('registration_verified_email', response.data.email);
           localStorage.setItem('registration_verification_token', response.data.registrationVerificationToken);
+          navigate(`/register?email=${encodeURIComponent(response.data.email)}`, {
+            replace: true,
+            state: { registrationVerified: true }
+          });
+          return;
         }
         setStatus('success');
         toast.success(response.message || 'Email verified successfully');
@@ -41,7 +47,7 @@ const VerifyEmailPage = () => {
     };
 
     verify();
-  }, [registrationEmail, token, verificationMode, verifyEmail]);
+  }, [navigate, registrationEmail, token, verificationMode, verifyEmail]);
 
   if (status === 'verifying') {
     return <div className="container py-5 text-center">Verifying your email...</div>;
