@@ -1,5 +1,5 @@
 [build]
-  base = "frontend"
+  base = "WebDev-L3-PizzaDelivery/frontend"
   command = "npm run build"
   publish = "dist"
 

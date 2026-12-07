@@ -2,7 +2,7 @@ services:
   - type: web
     name: pizza-delivery-api
     runtime: node
-    rootDir: backend
+    rootDir: WebDev-L3-PizzaDelivery/backend
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
